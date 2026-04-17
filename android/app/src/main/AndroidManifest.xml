@@ -1,11 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.quan_ly_tin_tuc_ca_nhan">
+
     <application
         android:label="quan_ly_tin_tuc_ca_nhan"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.quan_ly_tin_tuc_ca_nhan.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

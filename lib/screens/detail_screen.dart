@@ -14,39 +14,43 @@ class DetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
         slivers: [
-          // AppBar với hiệu ứng co giãn (SliverAppBar)
           SliverAppBar(
-            expandedHeight: 350,
+            expandedHeight: MediaQuery.of(context).size.height * 0.45,
             pinned: true,
-            backgroundColor: Colors.white,
-            elevation: 0,
+            stretch: true,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             leading: Padding(
               padding: const EdgeInsets.all(8.0),
               child: CircleAvatar(
                 backgroundColor: Colors.black26,
                 child: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                  icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
                   onPressed: () => Navigator.pop(context),
                 ),
               ),
             ),
             flexibleSpace: FlexibleSpaceBar(
+              stretchModes: const [StretchMode.zoomBackground],
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    news.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Container(color: Colors.grey[200], child: Icon(Icons.broken_image, size: 50)),
+                  Hero(
+                    tag: 'news-image-${news.id}',
+                    child: Image.network(
+                      news.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          Container(color: Colors.grey[200], child: const Icon(Icons.broken_image, size: 50)),
+                    ),
                   ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.black38, Colors.transparent, Colors.black26],
+                        colors: [Colors.black45, Colors.transparent, Colors.black54],
                       ),
                     ),
                   ),
@@ -63,115 +67,126 @@ class DetailScreen extends StatelessWidget {
                       backgroundColor: Colors.black26,
                       child: IconButton(
                         icon: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? Colors.red : Colors.white,
+                          isFavorite ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
+                          color: isFavorite ? Colors.pink : Colors.white,
                           size: 20,
                         ),
-                        onPressed: () {
-                          provider.toggleFavorite(news.id);
-                        },
+                        onPressed: () => provider.toggleFavorite(news.id),
                       ),
                     ),
                   );
                 },
               ),
+              const SizedBox(width: 8),
             ],
           ),
-          // Nội dung chi tiết
           SliverToBoxAdapter(
             child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Label Danh mục
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.blue[50],
-                      borderRadius: BorderRadius.circular(8),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              transform: Matrix4.translationValues(0, -30, 0),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 30, 24, 100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'TIN TỨC',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(Icons.timer_outlined, size: 14, color: Colors.grey[400]),
+                        const SizedBox(width: 4),
+                        Text(
+                          '5 phút đọc',
+                          style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      'TIN TỨC PHỔ BIẾN',
-                      style: TextStyle(
-                        color: Colors.blue[700],
-                        fontSize: 11,
+                    const SizedBox(height: 20),
+                    Text(
+                      news.title,
+                      style: const TextStyle(
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
+                        height: 1.3,
+                        color: Color(0xFF2D3142),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 15),
-                  // Tiêu đề
-                  Text(
-                    news.title,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      height: 1.3,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Thông tin tác giả & Thời gian
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.blue, width: 1),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 20,
+                          backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=11'),
                         ),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: Colors.grey[100],
-                          child: const Icon(Icons.person, size: 22, color: Colors.blue),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
+                        const SizedBox(width: 12),
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Đào Minh Khương',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              'Trần Quốc Đạt',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                             Text(
-                              DateFormat('EEEE, dd MMMM yyyy').format(news.publishedAt),
-                              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                              DateFormat('dd MMMM, yyyy').format(news.publishedAt),
+                              style: TextStyle(color: Colors.grey[500], fontSize: 12),
                             ),
                           ],
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {},
-                        icon: const Icon(Icons.share_outlined, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Divider(thickness: 1, color: Colors.black12),
-                  ),
-                  // Nội dung bài viết
-                  Text(
-                    news.content,
-                    style: TextStyle(
-                      fontSize: 18,
-                      height: 1.8,
-                      color: Colors.black87.withOpacity(0.8),
-                      letterSpacing: 0.2,
+                        const Spacer(),
+                        _buildSocialIcon(Icons.share_outlined),
+                        const SizedBox(width: 8),
+                        _buildSocialIcon(Icons.bookmark_outline_rounded),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 50),
-                ],
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 25),
+                      child: Divider(color: Color(0xFFEEEEEE)),
+                    ),
+                    Text(
+                      news.content,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.8,
+                        color: Colors.grey[800],
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSocialIcon(IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 18, color: Colors.grey[700]),
     );
   }
 }

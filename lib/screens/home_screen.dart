@@ -35,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: Text('Lỗi: $message'),
         backgroundColor: Colors.redAccent,
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         action: SnackBarAction(
           label: 'Thử lại',
           textColor: Colors.white,
@@ -48,42 +49,29 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red),
-            SizedBox(width: 10),
-            Text('Xác nhận xóa'),
-          ],
-        ),
-        content: Text('Bạn có chắc chắn muốn xóa bài viết này? Hành động này không thể hoàn tác.'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Xóa bài viết?'),
+        content: const Text('Bạn có chắc chắn muốn xóa bài viết này không?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('HỦY', style: TextStyle(color: Colors.grey[600])),
+            child: Text('Hủy', style: TextStyle(color: Colors.grey[600])),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(ctx);
               try {
                 await Provider.of<NewsProvider>(context, listen: false).deleteNews(id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Đã xóa bài viết'),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: Colors.black87,
-                  ),
-                );
               } catch (e) {
                 _showErrorSnackBar(e.toString());
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.redAccent,
               foregroundColor: Colors.white,
               elevation: 0,
             ),
-            child: Text('XÓA'),
+            child: const Text('Xóa'),
           ),
         ],
       ),
@@ -95,48 +83,61 @@ class _HomeScreenState extends State<HomeScreen> {
     final newsProvider = Provider.of<NewsProvider>(context);
 
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        iconTheme: IconThemeData(color: Colors.black87),
-        title: Text(
-          'News App',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.favorite_outline_rounded),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => FavoriteScreen()),
-              );
-            },
-          ),
-        ],
-      ),
       drawer: _buildDrawer(context),
-      body: Column(
-        children: [
-          _buildSearchBar(newsProvider),
-          Expanded(
-            child: newsProvider.isLoading
-                ? Center(child: CircularProgressIndicator())
-                : newsProvider.newsList.isEmpty && newsProvider.error.isEmpty
-                    ? _buildEmptyState()
-                    : RefreshIndicator(
-                        onRefresh: () async => _getData(),
-                        child: ListView.builder(
-                          padding: EdgeInsets.only(bottom: 80),
-                          itemCount: newsProvider.newsList.length,
-                          itemBuilder: (context, index) {
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            floating: true,
+            pinned: true,
+            expandedHeight: 120.0,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            elevation: 0,
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              centerTitle: false,
+              title: Text(
+                'Khám Phá',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                ),
+              ),
+            ),
+            actions: [
+              IconButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => FavoriteScreen()),
+                  );
+                },
+                icon: const Icon(Icons.favorite_rounded, color: Colors.pink),
+              ),
+              const SizedBox(width: 10),
+            ],
+          ),
+          SliverToBoxAdapter(
+            child: _buildSearchBar(newsProvider),
+          ),
+          newsProvider.isLoading
+              ? const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : newsProvider.newsList.isEmpty
+                  ? SliverFillRemaining(child: _buildEmptyState())
+                  : SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
                             final news = newsProvider.newsList[index];
-                            return _buildNewsCard(context, news);
+                            return _buildModernNewsCard(context, news);
                           },
+                          childCount: newsProvider.newsList.length,
                         ),
                       ),
-          ),
+                    ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -146,159 +147,192 @@ class _HomeScreenState extends State<HomeScreen> {
             MaterialPageRoute(builder: (context) => NewsFormScreen()),
           );
         },
-        label: Text('Thêm tin'),
-        icon: Icon(Icons.add),
-        elevation: 4,
+        label: const Text('Đăng tin'),
+        icon: const Icon(Icons.edit_note_rounded),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Colors.white,
       ),
     );
   }
 
   Widget _buildSearchBar(NewsProvider provider) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      color: Colors.white,
-      child: TextField(
-        controller: _searchController,
-        decoration: InputDecoration(
-          hintText: 'Tìm kiếm tin tức...',
-          prefixIcon: Icon(Icons.search, color: Colors.grey),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    provider.searchNews('');
-                  },
-                )
-              : null,
-          filled: true,
-          fillColor: Colors.grey[100],
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(15),
-            borderSide: BorderSide.none,
-          ),
-          contentPadding: EdgeInsets.symmetric(vertical: 0),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        onChanged: (value) => provider.searchNews(value),
+        child: TextField(
+          controller: _searchController,
+          onChanged: (value) => provider.searchNews(value),
+          decoration: InputDecoration(
+            hintText: 'Tìm kiếm tin tức hôm nay...',
+            hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+            prefixIcon: Icon(Icons.search_rounded, color: Theme.of(context).colorScheme.primary),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildNewsCard(BuildContext context, dynamic news) {
+  Widget _buildModernNewsCard(BuildContext context, dynamic news) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => DetailScreen(news: news)),
-              );
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => DetailScreen(news: news)),
+          );
+        },
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
               children: [
-                Stack(
-                  children: [
-                    Image.network(
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  child: Hero(
+                    tag: 'news-image-${news.id}',
+                    child: Image.network(
                       news.imageUrl,
                       width: double.infinity,
-                      height: 180,
+                      height: 200,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) =>
-                          Container(height: 180, color: Colors.grey[200], child: Icon(Icons.broken_image, size: 50)),
+                          Container(height: 200, color: Colors.grey[100], child: const Icon(Icons.broken_image)),
                     ),
-                    Positioned(
-                      top: 12,
-                      right: 12,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.9),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              constraints: BoxConstraints(),
-                              padding: EdgeInsets.all(8),
-                              icon: Icon(Icons.edit_note_rounded, color: Colors.blue[700], size: 22),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => NewsFormScreen(news: news)),
-                                );
-                              },
-                            ),
-                            Container(width: 1, height: 20, color: Colors.grey[300]),
-                            IconButton(
-                              constraints: BoxConstraints(),
-                              padding: EdgeInsets.all(8),
-                              icon: Icon(Icons.delete_outline_rounded, color: Colors.red[700], size: 22),
-                              onPressed: () => _confirmDelete(context, news.id),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: Row(
                     children: [
-                      Text(
-                        news.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, height: 1.3),
+                      _buildActionBadge(
+                        Icons.edit_rounded,
+                        Colors.blue,
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => NewsFormScreen(news: news)),
+                        ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        news.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.grey[600], fontSize: 14, height: 1.4),
-                      ),
-                      SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Icon(Icons.access_time, size: 14, color: Colors.grey),
-                          SizedBox(width: 4),
-                          Text(
-                            DateFormat('dd/MM/yyyy').format(news.publishedAt),
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                          Spacer(),
-                          Text(
-                            'Xem thêm',
-                            style: TextStyle(color: Colors.blue[800], fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                          Icon(Icons.arrow_forward_ios, size: 12, color: Colors.blue[800]),
-                        ],
+                      const SizedBox(width: 8),
+                      _buildActionBadge(
+                        Icons.delete_outline_rounded,
+                        Colors.red,
+                        () => _confirmDelete(context, news.id),
                       ),
                     ],
                   ),
                 ),
+                Positioned(
+                  bottom: 10,
+                  left: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Mới nhất',
+                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    news.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      height: 1.3,
+                      color: Color(0xFF2D3142),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    news.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: Colors.blue[50],
+                        child: Icon(Icons.person, size: 14, color: Theme.of(context).colorScheme.primary),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Admin',
+                        style: TextStyle(color: Colors.grey[700], fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      const Spacer(),
+                      Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey[400]),
+                      const SizedBox(width: 4),
+                      Text(
+                        DateFormat('dd/MM/yyyy').format(news.publishedAt),
+                        style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildActionBadge(IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.9),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: color, size: 18),
       ),
     );
   }
@@ -308,9 +342,12 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.newspaper_rounded, size: 80, color: Colors.grey[300]),
-          SizedBox(height: 16),
-          Text('Chưa có tin tức nào', style: TextStyle(color: Colors.grey[600], fontSize: 18)),
+          Icon(Icons.newspaper_rounded, size: 100, color: Colors.grey[200]),
+          const SizedBox(height: 20),
+          Text(
+            'Không tìm thấy tin tức nào',
+            style: TextStyle(color: Colors.grey[400], fontSize: 16),
+          ),
         ],
       ),
     );
@@ -318,44 +355,74 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildDrawer(BuildContext context) {
     return Drawer(
+      backgroundColor: Colors.white,
       child: Column(
         children: [
-          UserAccountsDrawerHeader(
+          Container(
+            padding: const EdgeInsets.only(top: 60, left: 30, right: 30, bottom: 30),
+            width: double.infinity,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Colors.blue[700]!, Colors.blue[400]!],
+                colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.primary.withOpacity(0.8)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
             ),
-            currentAccountPicture: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: Icon(Icons.person, size: 40, color: Colors.blue),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CircleAvatar(
+                  radius: 35,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.person, size: 40, color: Color(0xFF1A237E)),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Chào buổi sáng,',
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const Text(
+                  'Trần Quốc Đạt',
+                  style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ],
             ),
-            accountName: Text('Đào Minh Khương', style: TextStyle(fontWeight: FontWeight.bold)),
-            accountEmail: Text('20222016@gmail.com'),
           ),
-          _buildDrawerItem(Icons.home_rounded, 'Trang chủ', () => Navigator.pop(context)),
+          const SizedBox(height: 10),
+          _buildDrawerItem(Icons.home_rounded, 'Trang chủ', () => Navigator.pop(context), true),
           _buildDrawerItem(Icons.favorite_rounded, 'Tin yêu thích', () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (context) => FavoriteScreen()));
-          }),
+          }, false),
           _buildDrawerItem(Icons.info_rounded, 'Giới thiệu', () {
             Navigator.pop(context);
             Navigator.push(context, MaterialPageRoute(builder: (context) => AboutScreen()));
-          }),
-          Divider(),
-          _buildDrawerItem(Icons.settings_rounded, 'Cài đặt', () {}),
+          }, false),
+          const Spacer(),
+          const Divider(),
+          _buildDrawerItem(Icons.logout_rounded, 'Đăng xuất', () {}, false),
+          const SizedBox(height: 20),
         ],
       ),
     );
   }
 
-  Widget _buildDrawerItem(IconData icon, String title, VoidCallback onTap) {
-    return ListTile(
-      leading: Icon(icon, color: Colors.grey[700]),
-      title: Text(title, style: TextStyle(fontWeight: FontWeight.w500)),
-      onTap: onTap,
+  Widget _buildDrawerItem(IconData icon, String title, VoidCallback onTap, bool isSelected) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        leading: Icon(icon, color: isSelected ? Theme.of(context).colorScheme.primary : Colors.grey[600]),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: isSelected ? Theme.of(context).colorScheme.primary : Colors.black87,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        tileColor: isSelected ? Theme.of(context).colorScheme.primary.withOpacity(0.05) : Colors.transparent,
+        onTap: onTap,
+      ),
     );
   }
 }
